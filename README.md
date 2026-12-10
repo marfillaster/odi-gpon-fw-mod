@@ -195,3 +195,7 @@ Stock remains intact in slot 0 (`k0`/`r0`).
   ssh-stick0 'flash_eraseall /dev/mtd6 && cat > /dev/mtd6' < backup/mtd6.bin
   ssh-stick0 'flash_eraseall /dev/mtd7 && cat > /dev/mtd7' < backup/mtd7.bin
   ```
+
+## License
+
+[MIT](LICENSE). This repository contains no vendor firmware or binaries; you supply your own stock image.
