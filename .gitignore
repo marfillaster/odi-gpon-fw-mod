@@ -1,0 +1,8 @@
+cache/
+dist/
+work/
+*.tar
+*.bin
+*.tgz
+*.log
+.DS_Store

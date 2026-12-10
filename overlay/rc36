@@ -1,0 +1,6 @@
+#!/bin/sh
+# Per-device dropbear host keys and authorized_keys on persistent /var/config (jffs2).
+mkdir -p /var/config/dropbear /var/config/ssh
+chmod 700 /var/config/dropbear /var/config/ssh
+[ -s /var/config/dropbear/dropbear_ed25519_host_key ] || /bin/dropbearkey -t ed25519 -f /var/config/dropbear/dropbear_ed25519_host_key >/dev/null 2>&1
+[ -s /var/config/dropbear/dropbear_ecdsa_host_key ] || /bin/dropbearkey -t ecdsa -s 384 -f /var/config/dropbear/dropbear_ecdsa_host_key >/dev/null 2>&1

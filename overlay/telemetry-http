@@ -1,0 +1,66 @@
+#!/bin/sh
+# Read-only, no-auth telemetry endpoint for the ODI stick, run by inetd per
+# connection on :8080 ("webcache" in /etc/services). Any GET returns JSON:
+# optics (diag pon get transceiver), PON state (diag gpon get onu-state),
+# uptime and the running firmware slot. No identity (serial, PLOAM, OMCI).
+#
+# No daemon, no cron: the snapshot in /tmp (ramfs) is rebuilt only when a
+# request finds it older than MAXAGE seconds. A mkdir lock lets one request
+# run diag at a time; others get the previous snapshot. The file is always
+# replaced, never appended (ramfs has no size limit).
+#
+# BusyBox 1.12.4: no printf, tr, head, rmdir, stat or udhcpc. Uses echo -e,
+# sed, mkdir/mv/rm and /proc/uptime as the clock.
+
+MAXAGE=30
+SNAP=/tmp/telemetry.json
+LOCK=/tmp/telemetry.lock
+CR=$(echo -e '\r')
+
+# drain the request line and headers so closing doesn't reset the connection
+read -r req
+while read -r h; do
+	case "$h" in "" | "$CR") break ;; esac
+done
+
+now() { u=$(cat /proc/uptime); echo "${u%%.*}"; }
+
+# number after the colon of a "Name: value unit" diag line, or null
+num() {
+	v=$(diag pon get transceiver "$1" 2>/dev/null | sed -n 's/^[A-Za-z ]*: *\([-0-9.inf]*\).*/\1/p')
+	case "$v" in "" | *inf*) echo null ;; *) echo "$v" ;; esac
+}
+
+build() {
+	st=$(diag gpon get onu-state 2>/dev/null | sed -n 's/^ONU state: *\(.*\)(\(O[0-9]\)).*/\2|\1/p')
+	code=${st%%|*}; text=${st#*|}; text=$(echo "$text" | sed 's/ *$//')
+	slot=$(nv getenv sw_active 2>/dev/null | sed -n 's/^sw_active=//p')
+	ver=$(nv getenv "sw_version$slot" 2>/dev/null | sed -n 's/^sw_version[0-9]*=//p')
+	echo "{\"uptime\":$(now),\"pon_state\":\"${code:-unknown}\",\"pon_state_text\":\"$text\",\"rx_power_dbm\":$(num rx-power),\"tx_power_dbm\":$(num tx-power),\"temperature_c\":$(num temperature),\"voltage_v\":$(num voltage),\"bias_current_ma\":$(num bias-current),\"slot\":${slot:-null},\"firmware\":\"$ver\"}" > $SNAP.tmp && mv $SNAP.tmp $SNAP
+}
+
+age=999999
+if [ -f $SNAP ]; then
+	t=$(sed -n 's/^{"uptime":\([0-9]*\),.*/\1/p' $SNAP)
+	[ -n "$t" ] && age=$(( $(now) - t ))
+fi
+if [ $age -ge $MAXAGE ]; then
+	# a lock older than 60 s is left from a killed request
+	if [ -f $LOCK/t ] && [ $(( $(now) - $(cat $LOCK/t) )) -gt 60 ]; then rm -r $LOCK; fi
+	if mkdir $LOCK 2>/dev/null; then
+		now > $LOCK/t
+		build
+		rm -r $LOCK
+	fi
+fi
+
+case "$req" in
+GET\ *)
+	body=$(cat $SNAP 2>/dev/null)
+	[ -n "$body" ] || body='{"error":"no data yet"}'
+	echo -e "HTTP/1.0 200 OK\r\nContent-Type: application/json\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n$body"
+	;;
+*)
+	echo -e "HTTP/1.0 405 Method Not Allowed\r\nAllow: GET\r\nContent-Length: 0\r\nConnection: close\r\n\r"
+	;;
+esac
