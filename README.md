@@ -196,6 +196,11 @@ Stock remains intact in slot 0 (`k0`/`r0`).
   ssh-stick0 'flash_eraseall /dev/mtd7 && cat > /dev/mtd7' < backup/mtd7.bin
   ```
 
+## Related repositories
+
+- [marfillaster/odi-gpon-cwmp](https://github.com/marfillaster/odi-gpon-cwmp): RouterOS container that reads the `:8080` telemetry JSON, reports the optics to the ISP's TR-069 ACS (read-only) and serves a LAN dashboard with GPON history graphs.
+- [marfillaster/gpon-telemetry](https://github.com/marfillaster/gpon-telemetry): standalone GPON optical dashboard; reads the `:8080` JSON when `GPON_JSON_URL` is set, or scrapes the stock web UI otherwise.
+
 ## License
 
 [MIT](LICENSE). This repository contains no vendor firmware or binaries; you supply your own stock image.
