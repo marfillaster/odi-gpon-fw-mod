@@ -201,6 +201,15 @@ Stock remains intact in slot 0 (`k0`/`r0`).
 - [marfillaster/odi-gpon-cwmp](https://github.com/marfillaster/odi-gpon-cwmp): RouterOS container that reads the `:8080` telemetry JSON, reports the optics to the ISP's TR-069 ACS (read-only) and serves a LAN dashboard with GPON history graphs.
 - [marfillaster/gpon-telemetry](https://github.com/marfillaster/gpon-telemetry): standalone GPON optical dashboard; reads the `:8080` JSON when `GPON_JSON_URL` is set, or scrapes the stock web UI otherwise.
 
+## Credits
+
+This mod builds on [Anime4000/RTL960x](https://github.com/Anime4000/RTL960x) and the community around it: the stock ODI DFP-34X-2C2 firmware images it starts from (tested with `M110_sfp_ODI_220923.tar` from that repository's `Firmware/DFP-34X-2C2/`), and its documentation of the stick's firmware slots, `flash`/`mib` settings and diagnostics.
+
+- Anime4000, author and project lead of RTL960x, and its top contributors: jason-akw, zentavr, Strykar, tonyfulls845, pccr10001, koge97, jameywine, robkegeenen, rajkosto.
+- Out-of-tree contributors to that research: rajkosto, stich86, O3, CATCrypt, tdmadam, SkateWarp, Ryukura, wackejohn, YuukiJapanTech.
+
+This repository was written with AI assistance (Claude and Gemini). AI agents working on it follow the RTL960x rules: see [AGENTS.md](AGENTS.md).
+
 ## License
 
 [MIT](LICENSE). This repository contains no vendor firmware or binaries; you supply your own stock image.
